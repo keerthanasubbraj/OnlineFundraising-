@@ -1,0 +1,47 @@
+package com.pu;
+
+
+
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+import java.sql.*;
+
+public class DonateServlet extends HttpServlet {
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+
+        int campaignId = Integer.parseInt(req.getParameter("campaignId"));
+        double amount = Double.parseDouble(req.getParameter("amount"));
+
+        HttpSession session = req.getSession();
+        int userId = (int) session.getAttribute("userId");
+
+        try {
+            Connection con = DBConnection.getConnection();
+
+            // Insert donation
+            PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO donations(user_id, campaign_id, amount) VALUES(?,?,?)"
+            );
+            ps.setInt(1, userId);
+            ps.setInt(2, campaignId);
+            ps.setDouble(3, amount);
+            ps.executeUpdate();
+
+            // Update campaign total
+            PreparedStatement ps2 = con.prepareStatement(
+                "UPDATE campaigns SET collected = collected + ? WHERE id=?"
+            );
+            ps2.setDouble(1, amount);
+            ps2.setInt(2, campaignId);
+            ps2.executeUpdate();
+
+            res.sendRedirect("dashboard.html");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
